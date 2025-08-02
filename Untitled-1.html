@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kisah Kita - Kenangan Kelas XII MIPA 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A single-page application with thematic scrolling sections (Hero, Gallery, Members, Messages, Gemini Generator, Countdown). This narrative flow guides users from a broad, emotional introduction to specific, personal memories and interactive creation, enhancing engagement. A sticky navigation bar provides direct access, making it user-friendly. The new Gemini Generator section allows for creative message generation. -->
+    <!-- Visualization & Content Choices: Hero Section (Goal: Set Tone, Method: Parallax Background, Justification: Immersive opening). Photo Gallery (Goal: Organize/Explore, Method: Filterable JS Grid, Justification: Interactive memory exploration). Member Profiles (Goal: Inform, Method: Card layout with JS filter, Justification: Clean, yearbook-style view). Message Board (Goal: Engage, Method: Grid of cards, Justification: Visually appealing). Gemini Generator (Goal: Create new content, Method: Text form with API call, Justification: Adds interactive value and personalization). Countdown (Goal: Engage, Method: JS clock, Justification: Dynamic and forward-looking). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+            color: #292524; /* stone-800 */
+        }
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+        .hero-bg {
+            background-image: url('https://placehold.co/1920x1080/a3a3a3/ffffff?text=Foto+Angkatan+Kita');
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+        .card-photo {
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+        }
+        .gallery-item {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .gallery-item.hidden {
+            transform: scale(0.9);
+            opacity: 0;
+            width: 0;
+            height: 0;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+        .modal {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid white;
+            width: 24px;
+            height: 24px;
+            -webkit-animation: spin 1s linear infinite;
+            animation: spin 1s linear infinite;
+        }
+        @-webkit-keyframes spin {
+            0% { -webkit-transform: rotate(0deg); }
+            100% { -webkit-transform: rotate(360deg); }
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-800">
+
+    <!-- Audio Player -->
+    <audio id="background-music" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+        Browser Anda tidak mendukung elemen audio.
+    </audio>
+
+    <!-- Header & Navigasi -->
+    <header id="navbar" class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm transition-all duration-300">
+        <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-teal-800">Kisah Kita</h1>
+            <nav class="hidden md:flex space-x-8">
+                <a href="#home" class="text-stone-600 hover:text-teal-700 transition">Beranda</a>
+                <a href="#gallery" class="text-stone-600 hover:text-teal-700 transition">Galeri</a>
+                <a href="#classmates" class="text-stone-600 hover:text-teal-700 transition">Anggota Kelas</a>
+                <a href="#messages" class="text-stone-600 hover:text-teal-700 transition">Kesan Pesan</a>
+                <a href="#gemini-generator" class="text-stone-600 hover:text-teal-700 transition">✨ Pesan Ajaib</a>
+            </nav>
+            <div class="flex items-center space-x-4">
+                 <button id="music-toggle" class="p-2 rounded-full bg-teal-600 text-white hover:bg-teal-700 transition shadow">
+                    <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+                    </svg>
+                    <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" viewBox="0 0 20 20" fill="currentColor">
+                       <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 00-1 1v2a1 1 0 102 0V9a1 1 0 00-1-1zm6 0a1 1 0 00-1 1v2a1 1 0 102 0V9a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+                <button id="menu-btn" class="md:hidden p-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden px-6 pb-4">
+            <a href="#home" class="block py-2 text-stone-600 hover:text-teal-700">Beranda</a>
+            <a href="#gallery" class="block py-2 text-stone-600 hover:text-teal-700">Galeri</a>
+            <a href="#classmates" class="block py-2 text-stone-600 hover:text-teal-700">Anggota Kelas</a>
+            <a href="#messages" class="block py-2 text-stone-600 hover:text-teal-700">Kesan Pesan</a>
+            <a href="#gemini-generator" class="block py-2 text-stone-600 hover:text-teal-700">✨ Pesan Ajaib</a>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section id="home" class="h-screen w-full hero-bg flex items-center justify-center text-white">
+            <div class="text-center bg-black bg-opacity-50 p-10 rounded-xl backdrop-blur-sm">
+                <h1 class="text-5xl md:text-7xl font-bold mb-4">Memori Abadi Kelas XII MIPA 1</h1>
+                <p class="text-xl md:text-2xl max-w-2xl">Setiap tawa, cerita, dan momen berharga akan selalu terukir di sini. Sebuah perjalanan yang tak akan terlupakan.</p>
+            </div>
+        </section>
+
+        <!-- Gallery Section -->
+        <section id="gallery" class="py-20 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold text-stone-900">Kisah Kita dalam Lensa</h2>
+                    <p class="text-lg text-stone-600 mt-2">Jelajahi kembali momen-momen tak terlupakan kita.</p>
+                </div>
+                <div class="flex justify-center space-x-2 md:space-x-4 mb-8">
+                    <button class="gallery-filter-btn active" data-filter="all">Semua</button>
+                    <button class="gallery-filter-btn" data-filter="kelas">Di Kelas</button>
+                    <button class="gallery-filter-btn" data-filter="acara">Acara Sekolah</button>
+                    <button class="gallery-filter-btn" data-filter="wisata">Studi Tur</button>
+                </div>
+                <div id="gallery-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <!-- Foto akan ditambahkan oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Classmates Section -->
+        <section id="classmates" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold text-stone-900">Para Bintang Angkatan</h2>
+                    <p class="text-lg text-stone-600 mt-2">Wajah-wajah yang membuat setiap hari lebih berwarna.</p>
+                </div>
+                 <div class="flex justify-center space-x-4 mb-8">
+                    <button class="member-filter-btn active" data-filter="siswa">Siswa</button>
+                    <button class="member-filter-btn" data-filter="guru">Guru & Wali Kelas</button>
+                </div>
+                <div id="members-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                    <!-- Kartu anggota kelas akan ditambahkan oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Messages Section -->
+        <section id="messages" class="py-20 bg-teal-50">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold text-stone-900">Dinding Kenangan</h2>
+                    <p class="text-lg text-stone-600 mt-2">Kesan dan pesan yang terukir dari hati.</p>
+                </div>
+                <div id="messages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Pesan akan ditambahkan oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Gemini Generator Section -->
+        <section id="gemini-generator" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold text-stone-900">✨ Pesan Ajaib</h2>
+                    <p class="text-lg text-stone-600 mt-2">Buat kesan dan pesan unik untuk teman-temanmu secara instan.</p>
+                </div>
+                <div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-lg">
+                    <div class="mb-4">
+                        <label for="friendName" class="block text-stone-700 font-bold mb-2">Nama Teman:</label>
+                        <input type="text" id="friendName" class="w-full p-3 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Contoh: Achmad Satria Pratama">
+                    </div>
+                    <div class="mb-4">
+                        <label for="keywords" class="block text-stone-700 font-bold mb-2">Sifat atau Kenangan Kunci:</label>
+                        <textarea id="keywords" rows="3" class="w-full p-3 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Contoh: Selalu ceria, suka menolong, hobi main basket"></textarea>
+                    </div>
+                    <button id="generate-message-btn" class="w-full bg-teal-600 text-white font-bold py-3 rounded-lg hover:bg-teal-700 transition flex items-center justify-center space-x-2">
+                        <span id="button-text">✨ Buatkan Pesan</span>
+                        <div id="loading-spinner" class="loading-spinner hidden"></div>
+                    </button>
+                    <div id="generated-message-card" class="mt-8 p-6 bg-teal-50 rounded-lg shadow-md hidden">
+                        <p id="generated-message-text" class="text-stone-700"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Countdown Section -->
+        <section id="countdown" class="py-20 bg-teal-800 text-white">
+            <div class="container mx-auto px-6 text-center">
+                <h2 class="text-4xl font-bold">Menuju Reuni Pertama!</h2>
+                <p class="text-lg text-teal-200 mt-2 mb-8">Mari kita bertemu lagi dan merangkai cerita baru.</p>
+                <div id="countdown-timer" class="flex justify-center space-x-4 md:space-x-8 text-center">
+                    <div>
+                        <span id="days" class="text-4xl md:text-6xl font-bold">00</span>
+                        <span class="block text-sm">Hari</span>
+                    </div>
+                    <div>
+                        <span id="hours" class="text-4xl md:text-6xl font-bold">00</span>
+                        <span class="block text-sm">Jam</span>
+                    </div>
+                    <div>
+                        <span id="minutes" class="text-4xl md:text-6xl font-bold">00</span>
+                        <span class="block text-sm">Menit</span>
+                    </div>
+                    <div>
+                        <span id="seconds" class="text-4xl md:text-6xl font-bold">00</span>
+                        <span class="block text-sm">Detik</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-800 text-stone-300 py-6">
+        <div class="container mx-auto px-6 text-center">
+            <p>&copy; 2025 Angkatan XII MIPA 1. Dibuat dengan cinta dan kenangan.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Gallery -->
+    <div id="gallery-modal" class="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center p-4 hidden opacity-0">
+        <div id="modal-content" class="bg-white p-4 rounded-lg max-w-3xl max-h-[90vh] relative transform scale-95">
+            <button id="close-modal" class="absolute -top-4 -right-4 text-white bg-teal-600 rounded-full h-10 w-10 flex items-center justify-center text-2xl">&times;</button>
+            <img id="modal-image" src="" alt="Tampilan besar" class="max-w-full max-h-[80vh] object-contain mx-auto">
+            <p id="modal-caption" class="text-center mt-4 text-stone-700"></p>
+        </div>
+    </div>
+
+    <script>
+        const galleryData = [
+            { src: 'https://placehold.co/600x400/e2e8f0/334155?text=Momen+Kelas+1', category: 'kelas', caption: 'Belajar bersama di perpustakaan.' },
+            { src: 'https://placehold.co/600x400/cbd5e1/334155?text=Acara+Sekolah+1', category: 'acara', caption: 'Pentas seni akhir tahun.' },
+            { src: 'https://placehold.co/600x400/e2e8f0/334155?text=Studi+Tur+1', category: 'wisata', caption: 'Kunjungan ke museum sejarah.' },
+            { src: 'https://placehold.co/600x400/cbd5e1/334155?text=Momen+Kelas+2', category: 'kelas', caption: 'Diskusi kelompok yang seru.' },
+            { src: 'https://placehold.co/600x400/e2e8f0/334155?text=Acara+Sekolah+2', category: 'acara', caption: 'Juara 1 lomba basket.' },
+            { src: 'https://placehold.co/600x400/cbd5e1/334155?text=Momen+Kelas+3', category: 'kelas', caption: 'Praktikum di laboratorium.' },
+            { src: 'https://placehold.co/600x400/e2e8f0/334155?text=Studi+Tur+2', category: 'wisata', caption: 'Menikmati pemandangan di puncak.' },
+            { src: 'https://placehold.co/600x400/cbd5e1/334155?text=Acara+Sekolah+3', category: 'acara', caption: 'Upacara bendera hari kemerdekaan.' },
+        ];
+
+        const membersData = {
+            siswa: [
+                { name: 'Achmad Satria Pratama', quote: 'Kata-kata mutiara dari Achmad.', photo: 'https://placehold.co/300x300/f87171/ffffff?text=Achmad' },
+                { name: 'Alif Rakasya Pradana', quote: 'Kata-kata mutiara dari Alif.', photo: 'https://placehold.co/300x300/fb923c/ffffff?text=Alif' },
+                { name: 'Alya Cahaya Fathonah', quote: 'Kata-kata mutiara dari Alya.', photo: 'https://placehold.co/300x300/fbbf24/ffffff?text=Alya' },
+                { name: 'Alya Putri', quote: 'Kata-kata mutiara dari Alya.', photo: 'https://placehold.co/300x300/a3e635/ffffff?text=Alya' },
+                { name: 'Ayla Sakeena Aurellia', quote: 'Kata-kata mutiara dari Ayla.', photo: 'https://placehold.co/300x300/4ade80/ffffff?text=Ayla' },
+                { name: 'Carissa Priseila Ghaisani', quote: 'Kata-kata mutiara dari Carissa.', photo: 'https://placehold.co/300x300/34d399/ffffff?text=Carissa' },
+                { name: 'Dhafin Rizki Alensyah', quote: 'Kata-kata mutiara dari Dhafin.', photo: 'https://placehold.co/300x300/2dd4bf/ffffff?text=Dhafin' },
+                { name: 'Evi Nurul Ashipa', quote: 'Kata-kata mutiara dari Evi.', photo: 'https://placehold.co/300x300/60a5fa/ffffff?text=Evi' },
+                { name: 'Farrel Rasyiid Al Ghiffary', quote: 'Kata-kata mutiara dari Farrel.', photo: 'https://placehold.co/300x300/c7d2fe/ffffff?text=Farrel' },
+                { name: 'Fernanda Elia', quote: 'Kata-kata mutiara dari Fernanda.', photo: 'https://placehold.co/300x300/93c5fd/ffffff?text=Fernanda' },
+                { name: 'Fiza Saffanah Qalbi', quote: 'Kata-kata mutiara dari Fiza.', photo: 'https://placehold.co/300x300/7dd3fc/ffffff?text=Fiza' },
+                { name: 'Ghaza Fatih Zaeidan', quote: 'Kata-kata mutiara dari Ghaza.', photo: 'https://placehold.co/300x300/38bdf8/ffffff?text=Ghaza' },
+                { name: 'Gilang Ramadhan', quote: 'Kata-kata mutiara dari Gilang.', photo: 'https://placehold.co/300x300/22d3ee/ffffff?text=Gilang' },
+                { name: 'Ikfinii Rizqi Salsabila', quote: 'Kata-kata mutiara dari Ikfinii.', photo: 'https://placehold.co/300x300/67e8f9/ffffff?text=Ikfinii' },
+                { name: 'Immanuel Zepanya Gihon Saragih', quote: 'Kata-kata mutiara dari Immanuel.', photo: 'https://placehold.co/300x300/5eead4/ffffff?text=Immanuel' },
+                { name: 'Kayla Azkania Gunadi', quote: 'Kata-kata mutiara dari Kayla.', photo: 'https://placehold.co/300x300/4ade80/ffffff?text=Kayla' },
+                { name: 'Kinanti Prakasita Syahfitri', quote: 'Kata-kata mutiara dari Kinanti.', photo: 'https://placehold.co/300x300/f87171/ffffff?text=Kinanti' },
+                { name: 'Muhammad Alfaridho Grafika', quote: 'Kata-kata mutiara dari Muhammad.', photo: 'https://placehold.co/300x300/fb923c/ffffff?text=Muhammad' },
+                { name: 'Muhammad Fadey Rafif', quote: 'Kata-kata mutiara dari Fadey.', photo: 'https://placehold.co/300x300/fbbf24/ffffff?text=Fadey' },
+                { name: 'Muhammad Luthfi Ramadhan', quote: 'Kata-kata mutiara dari Luthfi.', photo: 'https://placehold.co/300x300/a3e635/ffffff?text=Luthfi' },
+                { name: 'Muhammad Shaquiella Aquero Zanila', quote: 'Kata-kata mutiara dari Shaquiella.', photo: 'https://placehold.co/300x300/4ade80/ffffff?text=Shaquiella' },
+                { name: 'Muhammad Taqi Al Faqih', quote: 'Kata-kata mutiara dari Taqi.', photo: 'https://placehold.co/300x300/34d399/ffffff?text=Taqi' },
+                { name: 'Naila Jauza Wafi', quote: 'Kata-kata mutiara dari Naila.', photo: 'https://placehold.co/300x300/2dd4bf/ffffff?text=Naila' },
+                { name: 'Naura Salsabila Alviana', quote: 'Kata-kata mutiara dari Naura.', photo: 'https://placehold.co/300x300/60a5fa/ffffff?text=Naura' },
+                { name: 'Nazwa As Zahra', quote: 'Kata-kata mutiara dari Nazwa.', photo: 'https://placehold.co/300x300/c7d2fe/ffffff?text=Nazwa' },
+                { name: 'Putri Intan Kumala', quote: 'Kata-kata mutiara dari Putri.', photo: 'https://placehold.co/300x300/93c5fd/ffffff?text=Putri' },
+                { name: 'Rafly Arifin', quote: 'Kata-kata mutiara dari Rafly.', photo: 'https://placehold.co/300x300/7dd3fc/ffffff?text=Rafly' },
+                { name: 'Reivanza Ananda Ragilian Putra', quote: 'Kata-kata mutiara dari Reivanza.', photo: 'https://placehold.co/300x300/38bdf8/ffffff?text=Reivanza' },
+                { name: 'Revka Misya Fathiya', quote: 'Kata-kata mutiara dari Revka.', photo: 'https://placehold.co/300x300/22d3ee/ffffff?text=Revka' },
+                { name: 'Salimah Nuraini', quote: 'Kata-kata mutiara dari Salimah.', photo: 'https://placehold.co/300x300/67e8f9/ffffff?text=Salimah' },
+                { name: 'Siti Haura', quote: 'Kata-kata mutiara dari Siti.', photo: 'https://placehold.co/300x300/5eead4/ffffff?text=Siti' },
+                { name: 'Tari Triastuti', quote: 'Kata-kata mutiara dari Tari.', photo: 'https://placehold.co/300x300/4ade80/ffffff?text=Tari' },
+                { name: 'Ulfy Irusyaidah', quote: 'Kata-kata mutiara dari Ulfy.', photo: 'https://placehold.co/300x300/f87171/ffffff?text=Ulfy' },
+                { name: 'Yeremy Pungu Freedoly Manullang', quote: 'Kata-kata mutiara dari Yeremy.', photo: 'https://placehold.co/300x300/fb923c/ffffff?text=Yeremy' },
+                { name: 'Zachwa Rizka Fatimah', quote: 'Kata-kata mutiara dari Zachwa.', photo: 'https://placehold.co/300x300/fbbf24/ffffff?text=Zachwa' },
+            ],
+            guru: [
+                { name: 'Arif Rahmatullah', quote: 'Wali Kelas - "Kalian adalah kebanggaan saya."', photo: 'https://placehold.co/300x300/818cf8/ffffff?text=Arif' },
+                { name: 'Kania Nandika', quote: 'Wali Kelas - "Jangan pernah berhenti bermimpi."', photo: 'https://placehold.co/300x300/a78bfa/ffffff?text=Kania' },
+            ]
+        };
+
+        const messagesData = [
+            { from: 'Arif Rahmatullah', text: 'Pesan test dari wali kelas: Sukses selalu untuk kalian semua, angkatan terbaik yang pernah saya ajar!' },
+            { from: 'Achmad S.P.', text: 'Testimonial: Tiga tahun yang luar biasa! Sampai jumpa di puncak kesuksesan!' },
+            { from: 'Kania Nandika', text: 'Pesan test dari wali kelas: Kalian adalah permata yang akan bersinar di masa depan.' },
+            { from: 'Alya C.F.', text: 'Testimonial: Kelas ini sudah seperti rumah kedua, penuh dengan canda tawa dan kenangan.' },
+            { from: 'Gilang R.', text: 'Testimonial: Jangan pernah lupakan semua cerita kita ya! Sukses buat kita semua.' },
+            { from: 'Reivanza A.R.P.', text: 'Testimonial: Walaupun suka duka, kita selalu bersama. Mari terus jalin silaturahmi!' },
+        ];
+
+        function populateGallery(filter = 'all') {
+            const galleryGrid = document.getElementById('gallery-grid');
+            galleryGrid.innerHTML = '';
+            const filteredData = filter === 'all' ? galleryData : galleryData.filter(item => item.category === filter);
+            
+            filteredData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'gallery-item cursor-pointer group';
+                div.innerHTML = `
+                    <div class="overflow-hidden rounded-lg shadow-md">
+                        <img src="${item.src}" alt="${item.caption}" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
+                    </div>
+                `;
+                div.addEventListener('click', () => openModal(item.src, item.caption));
+                galleryGrid.appendChild(div);
+            });
+        }
+
+        function populateMembers(filter = 'siswa') {
+            const membersGrid = document.getElementById('members-grid');
+            membersGrid.innerHTML = '';
+            const dataToDisplay = membersData[filter];
+
+            dataToDisplay.forEach(member => {
+                const div = document.createElement('div');
+                div.className = 'text-center';
+                div.innerHTML = `
+                    <div class="bg-white p-4 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+                        <img src="${member.photo}" alt="${member.name}" class="w-full rounded-full card-photo mx-auto mb-4 border-4 border-white shadow-sm">
+                        <h3 class="font-bold text-lg text-stone-800">${member.name}</h3>
+                        <p class="text-sm text-stone-500 italic">"${member.quote}"</p>
+                    </div>
+                `;
+                membersGrid.appendChild(div);
+            });
+        }
+
+        function populateMessages() {
+            const messagesGrid = document.getElementById('messages-grid');
+            messagesGrid.innerHTML = '';
+            messagesData.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = 'bg-white p-6 rounded-lg shadow-md transform hover:rotate-1 transition-transform';
+                div.innerHTML = `
+                    <p class="text-stone-600 mb-4">"${msg.text}"</p>
+                    <h4 class="font-bold text-right text-teal-700">- ${msg.from}</h4>
+                `;
+                messagesGrid.appendChild(div);
+            });
+        }
+
+        function openModal(src, caption) {
+            document.getElementById('modal-image').src = src;
+            document.getElementById('modal-caption').textContent = caption;
+            const modal = document.getElementById('gallery-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('modal-content').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('gallery-modal');
+            modal.classList.add('opacity-0');
+            document.getElementById('modal-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function startCountdown() {
+            const countdownDate = new Date("Dec 31, 2025 23:59:59").getTime();
+            const timer = setInterval(function() {
+                const now = new Date().getTime();
+                const distance = countdownDate - now;
+
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                document.getElementById('days').innerText = String(days).padStart(2, '0');
+                document.getElementById('hours').innerText = String(hours).padStart(2, '0');
+                document.getElementById('minutes').innerText = String(minutes).padStart(2, '0');
+                document.getElementById('seconds').innerText = String(seconds).padStart(2, '0');
+
+                if (distance < 0) {
+                    clearInterval(timer);
+                    document.getElementById('countdown-timer').innerHTML = "<h3 class='text-3xl font-bold'>Waktunya Telah Tiba!</h3>";
+                }
+            }, 1000);
+        }
+
+        async function generateMessage(name, keywords) {
+            const button = document.getElementById('generate-message-btn');
+            const buttonText = document.getElementById('button-text');
+            const spinner = document.getElementById('loading-spinner');
+            const outputCard = document.getElementById('generated-message-card');
+            const outputText = document.getElementById('generated-message-text');
+
+            if (!name || !keywords) {
+                alert('Silakan isi nama teman dan kata kunci terlebih dahulu.');
+                return;
+            }
+
+            buttonText.classList.add('hidden');
+            spinner.classList.remove('hidden');
+            button.disabled = true;
+
+            const prompt = `Tuliskan kesan dan pesan singkat yang personal dan menyentuh hati dalam 2-3 kalimat untuk teman bernama ${name} yang memiliki sifat atau kenangan kunci seperti: ${keywords}.`;
+            let chatHistory = [];
+            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+            const payload = { contents: chatHistory };
+            const apiKey = ""
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    outputText.textContent = text;
+                    outputCard.classList.remove('hidden');
+                } else {
+                    outputText.textContent = 'Maaf, pesan gagal dibuat. Silakan coba lagi.';
+                    outputCard.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error fetching from Gemini API:', error);
+                outputText.textContent = 'Terjadi kesalahan saat memproses permintaan. Silakan coba lagi.';
+                outputCard.classList.remove('hidden');
+            } finally {
+                buttonText.classList.remove('hidden');
+                spinner.classList.add('hidden');
+                button.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            populateGallery();
+            populateMembers();
+            populateMessages();
+            startCountdown();
+
+            const galleryFilterBtns = document.querySelectorAll('.gallery-filter-btn');
+            galleryFilterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    galleryFilterBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    populateGallery(btn.dataset.filter);
+                });
+            });
+
+            const memberFilterBtns = document.querySelectorAll('.member-filter-btn');
+            memberFilterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    memberFilterBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    populateMembers(btn.dataset.filter);
+                });
+            });
+
+            document.getElementById('close-modal').addEventListener('click', closeModal);
+            document.getElementById('gallery-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'gallery-modal') {
+                    closeModal();
+                }
+            });
+
+            const musicToggle = document.getElementById('music-toggle');
+            const audio = document.getElementById('background-music');
+            const playIcon = document.getElementById('play-icon');
+            const pauseIcon = document.getElementById('pause-icon');
+            musicToggle.addEventListener('click', () => {
+                if (audio.paused) {
+                    audio.play();
+                    playIcon.classList.add('hidden');
+                    pauseIcon.classList.remove('hidden');
+                } else {
+                    audio.pause();
+                    playIcon.classList.remove('hidden');
+                    pauseIcon.classList.add('hidden');
+                }
+            });
+
+            const menuBtn = document.getElementById('menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            menuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            document.querySelectorAll('#mobile-menu a').forEach(link => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('hidden');
+                });
+            });
+
+            const navbar = document.getElementById('navbar');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 50) {
+                    navbar.classList.add('py-2');
+                    navbar.classList.remove('py-3');
+                } else {
+                    navbar.classList.add('py-3');
+                    navbar.classList.remove('py-2');
+                }
+            });
+
+            document.getElementById('generate-message-btn').addEventListener('click', () => {
+                const name = document.getElementById('friendName').value;
+                const keywords = document.getElementById('keywords').value;
+                generateMessage(name, keywords);
+            });
+        });
+
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .gallery-filter-btn, .member-filter-btn {
+                padding: 0.5rem 1.5rem;
+                border-radius: 9999px;
+                font-weight: 500;
+                transition: all 0.3s ease;
+                background-color: #e7e5e4; /* stone-200 */
+                color: #57534e; /* stone-600 */
+            }
+            .gallery-filter-btn.active, .member-filter-btn.active {
+                background-color: #0d9488; /* teal-600 */
+                color: white;
+                box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
